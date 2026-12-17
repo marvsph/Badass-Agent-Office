@@ -29,9 +29,8 @@ scene.setAgents(states.map(([status, kind], i) => ({
 })));
 const sprites = [
   ['sprite', 'spriteReady', 'office-workers-v1.png'],
-  ['walkSprite', 'walkReady', 'office-workers-walk-v1.png'],
+  ['walkSprite', 'walkReady', 'office-workers-walk-cycle-v1.png'],
   ['seatedSprite', 'seatedReady', 'office-workers-seated-v1.png'],
-  ['sideSprite', 'sideReady', 'office-workers-side-walk-v3.png'],
   ['directionSeated', 'directionSeatedReady', 'office-workers-seated-directions-v2.png'],
   ['activitySprite', 'activityReady', 'office-workers-thinking-writing-v1.png'],
   ['leisureSprite', 'leisureReady', 'office-workers-leisure-v1.png'],

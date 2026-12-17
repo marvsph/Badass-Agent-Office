@@ -52,12 +52,12 @@ export class BuildingScene{
   p.rect(475,706,870,4,night?'#93a28b':'#d2d3b4');
   const actor=bossAnimation(time,this.reduced);this.bossActivity=actor.activity;
   const drawRoamingBoss=()=>{
-   // Atlas standing heads are smaller than seated heads; match their visible
-   // size so getting up keeps the boss's proportions consistent.
-   c.save();c.translate(actor.x,actor.y);c.scale(2.65,2.65);
+   // Match the visible head size of the seated boss, so getting up keeps his
+   // proportions. Steps advance in his own scale, like any floor worker.
+   const size=2.35;c.save();c.translate(actor.x,actor.y);c.scale(size,size);
    p.now=this.reduced?0:time;p.reduced=this.reduced;p.speakerId=null;p.hits=[];
-   p.drawWorker({id:'decorative-boss',x:0,y:0,action:actor.mode==='walking'?'walking':'resting',direction:actor.direction,walkDistance:actor.distance||0,seed:0,agent:{id:'decorative-boss',colorIndex:4,name:'The boss',status:'idle'}},null,null);
-   if(actor.cigar){p.line([{x:9,y:-62},{x:23,y:-59}],'#795235',4);p.circle(24,-59,2,2,'#dd9b4d');for(let i=0;i<3;i++){const drift=((time*.00028+i/3)%1);c.beginPath();c.moveTo(24+Math.sin(drift*7+i)*6,-65-drift*35);c.quadraticCurveTo(34+Math.sin(drift*9)*7,-76-drift*35,25+Math.sin(drift*7)*8,-87-drift*35);c.strokeStyle='rgba(218,222,205,'+((1-drift)*.3)+')';c.lineWidth=2;c.stroke();}}
+   p.drawWorker({id:'decorative-boss',x:0,y:0,action:actor.mode==='walking'?'walking':'standing',direction:actor.direction,destination:{facing:actor.direction},walkDistance:(actor.distance||0)/size,seed:0,agent:{id:'decorative-boss',colorIndex:4,name:'The boss',status:'idle'}},null,null);
+   if(actor.cigar){p.line([{x:3,y:-55},{x:15,y:-52.5}],'#4a2f20',4.4);p.line([{x:3,y:-55},{x:15,y:-52.5}],'#8a5c3a',2.8);p.line([{x:14.5,y:-52.6},{x:16,y:-52.3}],'#e8893f',3.2);for(let i=0;i<3;i++){const drift=((time*.00028+i/3)%1);c.beginPath();const sway=Math.sin(drift*7+i)*5*drift;c.moveTo(17+sway,-55-drift*35);c.quadraticCurveTo(25+sway,-64-drift*35,18+sway*1.5,-73-drift*35);c.strokeStyle='rgba(218,222,205,'+((1-drift)*.3)+')';c.lineWidth=2;c.stroke();}}
    c.restore();
   };
   // Keep the approved front-facing desk; the chair and body now sit behind its rear edge.
@@ -96,7 +96,7 @@ export class BuildingScene{
   c.fillStyle=ink;c.font='22px Segoe UI';c.fillText('BRIEFING CORNER',104,862);c.font='20px Segoe UI';c.fillText('BOSS ANIMATION / '+actor.activity.toUpperCase(),500,862);c.fillStyle=muted;c.font='22px Segoe UI';c.fillText('Click the room to open recorded updates',1475,857);
   c.save();c.beginPath();c.rect(0,-78,r.w,r.h+78);c.clip();
   if(night)p.rect(0,-78,r.w,r.h+78,'#06112079');
-  for(const [x,y,ceiling]of [[440,220,true],[1330,220,true],[1775,190,true],[560,845,true],[1140,845,true],[1990,845,true],[42,440,false],[2160,440,false]]){
+  for(const [x,y,ceiling]of [[250,262,true],[1330,220,true],[1775,190,true],[560,845,true],[1140,845,true],[1990,845,true],[42,440,false],[2160,440,false]]){
    p.glow(x,y+35,ceiling?260:180,'rgba(255,215,151,0.32)',night?1:this.theme==='cozy'?.74:.18);
    const width=ceiling?90:14,height=ceiling?10:34;p.round(x-width/2-5,y-height/2-5,width+10,height+10,4,'#354b4f');p.round(x-width/2,y-height/2,width,height,2,night?'#fff0c9':this.theme==='cozy'?'#ffdf9b':'#eff6e4');
   }

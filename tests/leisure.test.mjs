@@ -45,7 +45,7 @@ test('leisure sprite pairs include full bodies for all identities and change act
  for(const [action,facing]of [['arcade','back'],['billiards','right'],['billiards','left'],['shelf-reading','front']]){
   calls.length=0;const w={agent:agent('sprite'),x:100,y:200,seated:false,seed:0,action,room:'game',destination:{facing}};
   assert.equal(drawActivityCharacter(office,w,workerAnimation(w,100)),true);assert.equal(drawActivityCharacter(office,w,workerAnimation(w,600)),true);
-  assert.notEqual(calls[0][1],calls[1][1],'phases use distinct atlas cells');assert.equal(calls[0][6],calls[1][6],'feet stay anchored');
+  assert.notEqual(calls[0][1],calls[1][1],'phases use distinct atlas cells');assert.ok(calls.every(args=>Math.abs(args[6]+args[8]-200)<.001),'feet stay anchored');
  }
 });
 

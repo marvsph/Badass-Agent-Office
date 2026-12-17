@@ -66,7 +66,7 @@ test('all eight identities have complete thinking and writing frames at stable s
    for(const time of [100,520,8000,8420])assert.equal(drawActivityCharacter(scene,w,workerAnimation(w,time)),true);
   }
  }
- assert.ok(calls.every(args=>args[8]===94&&args[6]===250-8-94*.72),'animation frames hold the same size and vertical anchor');
+ for(let row=0;row<8;row++){const own=calls.slice(row*8,row*8+8);assert.equal(new Set(own.map(args=>args[8])).size,1,'a worker keeps one size in every seated activity frame');assert.ok(own.every(args=>args[8]>=80&&args[8]<=94&&Math.abs(args[6]+args[8]-268)<.001),'feet stay anchored to the seat');}
  const diagonal=worker('planning','studio');diagonal.destination.facing='ne';assert.equal(drawActivityCharacter(scene,diagonal,workerAnimation(diagonal,8000)),false,'diagonal chairs retain their original aligned pose');
 });
 

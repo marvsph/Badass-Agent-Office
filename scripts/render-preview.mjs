@@ -11,13 +11,12 @@ globalThis.window={matchMedia:()=>({matches:false})};globalThis.devicePixelRatio
 const {BuildingScene}=await import('../public/building-scene.js');
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const atlas=await loadImage(path.join(root,'public/assets/office-workers-v1.png'));
-const walking=await loadImage(path.join(root,'public/assets/office-workers-walk-v1.png'));
+const walking=await loadImage(path.join(root,'public/assets/office-workers-walk-cycle-v1.png'));
 const seated=await loadImage(path.join(root,'public/assets/office-workers-seated-v1.png'));
 const directionSeated=await loadImage(path.join(root,'public/assets/office-workers-seated-directions-v2.png'));
-const sideways=await loadImage(path.join(root,'public/assets/office-workers-side-walk-v3.png'));
 const activity=await loadImage(path.join(root,'public/assets/office-workers-thinking-writing-v1.png'));
 const leisure=await loadImage(path.join(root,'public/assets/office-workers-leisure-v1.png'));
-for(const image of [atlas,walking,seated,sideways,directionSeated,activity,leisure]){Object.defineProperty(image,'naturalWidth',{get:()=>image.width});Object.defineProperty(image,'naturalHeight',{get:()=>image.height});}
+for(const image of [atlas,walking,seated,directionSeated,activity,leisure]){Object.defineProperty(image,'naturalWidth',{get:()=>image.width});Object.defineProperty(image,'naturalHeight',{get:()=>image.height});}
 const previewWidth=Number(process.argv[2])||1400,previewHeight=Number(process.argv[3])||850;
 const workerOption=process.argv.find(arg=>arg.startsWith('--workers='));
 const fixtureWorkers=workerOption?Number(workerOption.slice('--workers='.length)):null;
@@ -29,12 +28,12 @@ const canvas=createCanvas(previewWidth,previewHeight),scene=new BuildingScene(ca
  sessions:Array.from({length:fixtureWorkers},(_,i)=>({id:'preview-'+i,name:'Worker '+(i+1),parentId:fixtureSubagents&&i>0&&i<fixtureWorkers-1?'preview-0':null,projectPath:'preview',status:'working',kind:i%8===7?'planning':'coding',colorIndex:i%8,lastSeen:Date.now(),updatedAt:Date.now()}))
 }:snapshot({projects:config.projects});
 scene.officeName=config.officeName;
-scene.roomAgentLimit=config.roomAgentLimit??24;
+scene.roomAgentLimit=config.roomAgentLimit??100;
 world.sessions=nameWorkers(world.sessions);
 const bossDetail=process.argv[4]==='boss-desk',boss=process.argv[4]==='boss'||bossDetail;scene.theme=['cozy','fresh','night'].includes(process.argv[5])?process.argv[5]:'cozy';
 scene.projects=world.projects;scene.activeProject=boss?'':world.projects.find(p=>p.active)?.path||world.projects[0]?.path;scene.report=buildBossReport(world);scene.connected=world.connected;
 scene.setAgents(recentWorkers(world.sessions));scene.fit(previewWidth,previewHeight,true);
-for(const floor of [scene.bossPainter,...scene.floors.values()]){floor.sprite=atlas;floor.spriteReady=true;floor.walkSprite=walking;floor.walkReady=true;floor.seatedSprite=seated;floor.seatedReady=true;floor.sideSprite=sideways;floor.sideReady=true;floor.directionSeated=directionSeated;floor.directionSeatedReady=true;floor.activitySprite=activity;floor.activityReady=true;floor.leisureSprite=leisure;floor.leisureReady=true;}
+for(const floor of [scene.bossPainter,...scene.floors.values()]){floor.sprite=atlas;floor.spriteReady=true;floor.walkSprite=walking;floor.walkReady=true;floor.seatedSprite=seated;floor.seatedReady=true;floor.directionSeated=directionSeated;floor.directionSeatedReady=true;floor.activitySprite=activity;floor.activityReady=true;floor.leisureSprite=leisure;floor.leisureReady=true;}
 for(let frame=0;frame<2400;frame++)for(const floor of scene.floors.values())floor.update(frame*(fixtureWorkers?50:16.667));
 if(bossDetail){scene.targetScale=Math.min((previewWidth-60)/900,(previewHeight-50)/520);scene.targetOffset={x:previewWidth/2-(scene.bossRoom.x+910)*scene.targetScale,y:previewHeight/2-(scene.bossRoom.y+530)*scene.targetScale};}
 scene.scale=scene.targetScale;scene.offset={...scene.targetOffset};scene.render(Number(process.argv[6])||(bossDetail?5000:40000));

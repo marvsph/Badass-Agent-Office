@@ -31,7 +31,7 @@ export function installOfficeSettings({token,onSaved}) {
     try{
       const response=await fetch('/api/configuration',{signal:AbortSignal.timeout(7000)});
       if(!response.ok)throw new Error('Could not load office settings.');
-      draft=await response.json();el('configuration-office-name').value=draft.officeName;el('configuration-logo').value='';el('configuration-room-limit').value=draft.roomAgentLimit??24;
+      draft=await response.json();el('configuration-office-name').value=draft.officeName;el('configuration-logo').value='';el('configuration-room-limit').value=draft.roomAgentLimit??100;
       renderFloors();previewLogo();el('configuration-form').hidden=false;status('');
     }catch(error){status(error.message,true);}finally{busy=false;buttons();}
   }

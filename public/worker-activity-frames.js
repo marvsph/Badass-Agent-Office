@@ -805,3 +805,27 @@ export const LEISURE_FRAMES=[
   ]
  ]
 ];
+
+// Figure bounds for the standing atlas. Its cells hold different amounts of
+// padding, and some figures cross a cell border.
+export const STANDING_FRAMES=[
+ [[53,21,61,127],[208,25,61,124],[361,25,60,124],[518,24,62,125],[673,25,62,122],[831,25,65,122],[982,38,74,110],[1140,22,62,127]],
+ [[53,174,60,130],[210,176,59,128],[360,176,57,128],[517,175,66,130],[675,177,66,124],[826,176,64,125],[983,184,63,117],[1143,171,63,133]],
+ [[53,325,60,127],[209,328,61,125],[360,330,60,123],[520,326,58,127],[671,327,66,124],[830,326,64,124],[982,336,69,116],[1142,325,63,128]],
+ [[47,479,73,128],[202,480,74,130],[356,480,74,130],[512,476,70,134],[666,477,74,130],[828,477,75,130],[983,493,77,115],[1136,476,75,133]],
+ [[50,630,65,132],[209,636,62,129],[359,636,63,127],[520,631,61,131],[673,632,65,129],[827,633,69,128],[982,646,70,117],[1141,630,65,131]],
+ [[53,784,59,138],[209,787,61,136],[358,787,61,136],[511,786,73,137],[673,787,72,133],[823,785,71,134],[984,799,71,123],[1144,783,67,140]],
+ [[53,948,64,133],[210,951,62,130],[359,952,65,129],[517,948,67,132],[671,948,68,132],[827,947,71,133],[984,967,69,116],[1141,947,66,135]],
+ [[44,1104,80,124],[200,1107,78,122],[352,1107,79,121],[510,1102,73,128],[665,1102,76,126],[827,1102,75,127],[982,1114,79,116],[1138,1101,75,130]]
+];
+
+// Every upright pose of a worker is drawn at this height, so nobody shrinks or
+// grows when changing activity. Leaning poses keep the scale of the same figure.
+export const UPRIGHT_HEIGHT=97;
+// Seated thinking/writing art has larger heads. One height per identity keeps
+// it in proportion with that worker's regular seated pose.
+export const SEATED_ACTIVITY_HEIGHTS=[86,91,88,88,86,90,83,80];
+// Uniform cells in the walk-cycle atlas, aligned on the head with feet on one
+// line. Heights are [side, front, back] for each identity. Strides advance with
+// the distance a body covers, so planted feet do not skate across the floor.
+export const WALK_CYCLE={cellW:128,cellH:168,center:64,floor:164,sideStride:24,facingStride:36,heights:[[153,139,136],[154,143,143],[155,140,138],[153,141,138],[153,142,139],[155,146,147],[149,142,139],[136,141,141]]};

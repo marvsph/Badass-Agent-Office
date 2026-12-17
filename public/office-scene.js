@@ -1,6 +1,6 @@
 import {workerAnimation} from './worker-animation.js';
 import {drawActivityCharacter,drawActivityProps,drawThoughtBubble} from './worker-activity-renderer.js';
-import {ACTIVITY_FRAMES,LEISURE_FRAMES} from './worker-activity-frames.js';
+import {ACTIVITY_FRAMES,LEISURE_FRAMES,STANDING_FRAMES,UPRIGHT_HEIGHT,WALK_CYCLE} from './worker-activity-frames.js';
 const THEMES={
  cozy:{wood:'#ba8f6b',wall:'#596f66',trim:'#d9bea0',desk:'#d5a476',office:'#b6b39a',cafeteria:'#d6c3a0',game:'#94aaa0',library:'#aab199',meeting:'#a4b1ab',quiet:'#b4b39b',reception:'#c9bca6',focus:'#a9b3a1',studio:'#b4baa3'},
  fresh:{wood:'#dbc5a4',wall:'#73968c',trim:'#f5f0dc',desk:'#e2be91',office:'#dbe1ca',cafeteria:'#f2e2bd',game:'#c3ddd2',library:'#d8e2c9',meeting:'#cddde0',quiet:'#e0e2ca',reception:'#ece1ca',focus:'#d6e2d8',studio:'#dce5ce'},
@@ -20,16 +20,6 @@ const SEATED_FRAMES=[
  [[71,977,78,133],[217,983,84,135],[361,983,84,135],[511,979,79,137],[657,978,78,138],[803,979,79,137],[951,981,82,135],[1108,977,79,133]],
  [[65,1124,87,120],[211,1127,88,122],[363,1127,87,122],[503,1124,96,125],[647,1122,97,127],[794,1122,98,127],[945,1123,95,126],[1102,1123,87,121]]
 ];
-const SIDE_FRAMES=[
- [[40,19,98,155],[209,19,80,155],[351,19,96,155],[518,20,79,154],[664,19,97,155],[829,20,81,154],[968,20,93,154],[1132,20,79,154]],
- [[40,176,95,155],[213,174,77,157],[354,175,94,156],[520,176,78,155],[664,175,90,156],[825,175,80,156],[970,175,91,156],[1130,175,77,156]],
- [[40,333,97,157],[207,331,82,159],[351,333,97,156],[517,335,81,156],[663,334,97,156],[825,333,81,157],[969,333,93,157],[1129,333,81,157]],
- [[40,492,98,154],[195,491,94,155],[349,492,97,154],[504,492,95,154],[663,492,98,154],[824,492,97,154],[969,492,97,154],[1126,492,93,154]],
- [[40,650,96,154],[207,650,83,155],[351,650,97,154],[516,650,83,155],[660,650,101,155],[820,650,84,155],[965,650,96,155],[1125,650,83,155]],
- [[39,806,98,156],[211,805,77,157],[352,806,96,156],[518,807,80,155],[659,806,99,156],[823,808,82,154],[968,807,94,155],[1129,807,80,155]],
- [[40,963,97,151],[207,962,81,152],[352,963,95,151],[517,962,81,152],[663,963,97,151],[825,962,82,152],[968,963,94,151],[1132,962,79,152]],
- [[34,1115,102,139],[193,1114,97,140],[346,1116,102,138],[502,1114,98,140],[662,1116,101,138],[822,1114,99,140],[967,1115,101,139],[1124,1114,101,140]]
-];
 const DIRECTION_FRAMES=[
  [[61,29,91,151],[210,30,94,149],[362,29,88,151],[509,31,95,148],[666,31,95,148],[807,31,90,150],[953,31,95,150],[1093,32,91,147]],
  [[61,187,87,154],[215,188,92,153],[364,188,83,153],[506,188,91,153],[665,188,95,153],[815,187,85,155],[946,185,87,157],[1093,188,95,153]],
@@ -45,10 +35,10 @@ const shade=(hex,f)=>'#'+[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16
 
 export class OfficeScene{
  constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext('2d');this.workers=new Map();this.agents=[];this.theme='cozy';this.zoom=1;this.pan={x:0,y:0};this.width=1000;this.height=600;this.scale=1;this.offset={x:0,y:0};this.lastTime=null;this.now=0;this.hits=[];this.roomHits=[];this.selectedRoom=null;this.reduced=false;this.reservations=new Map();this.deskAssignments=new Map();this.company='';this.roomHeight=1040;this.floorHeight=2200;
-  this.sprite=new Image();this.spriteReady=false;this.sprite.onload=()=>{this.spriteReady=true;};this.sprite.src='/assets/office-workers-v1.png';this.walkSprite=new Image();this.walkReady=false;this.walkSprite.onload=()=>{this.walkReady=true;};this.walkSprite.src='/assets/office-workers-walk-v1.png';this.sideSprite=new Image();this.sideReady=false;this.sideSprite.onload=()=>{this.sideReady=true;};this.sideSprite.src='/assets/office-workers-side-walk-v3.png';this.seatedSprite=new Image();this.seatedReady=false;this.seatedSprite.onload=()=>{this.seatedReady=true;};this.seatedSprite.src='/assets/office-workers-seated-v1.png';this.directionSeated=new Image();this.directionSeatedReady=false;this.directionSeated.onload=()=>{this.directionSeatedReady=true;};this.directionSeated.src='/assets/office-workers-seated-directions-v2.png';
+  this.sprite=new Image();this.spriteReady=false;this.sprite.onload=()=>{this.spriteReady=true;};this.sprite.src='/assets/office-workers-v1.png';this.walkSprite=new Image();this.walkReady=false;this.walkSprite.onload=()=>{this.walkReady=true;};this.walkSprite.src='/assets/office-workers-walk-cycle-v1.png';this.seatedSprite=new Image();this.seatedReady=false;this.seatedSprite.onload=()=>{this.seatedReady=true;};this.seatedSprite.src='/assets/office-workers-seated-v1.png';this.directionSeated=new Image();this.directionSeatedReady=false;this.directionSeated.onload=()=>{this.directionSeatedReady=true;};this.directionSeated.src='/assets/office-workers-seated-directions-v2.png';
   this.activityFrames=ACTIVITY_FRAMES;this.activitySprite=new Image();this.activityReady=false;this.activitySprite.onload=()=>{this.activityReady=true;};this.activitySprite.src='/assets/office-workers-thinking-writing-v1.png';
   this.leisureFrames=LEISURE_FRAMES;this.leisureSprite=new Image();this.leisureReady=false;this.leisureSprite.onload=()=>{this.leisureReady=true;};this.leisureSprite.src='/assets/office-workers-leisure-v1.png';
-  this.roomAgentLimit=24;this.reservationRooms=new Map();this.hiddenAgents=[];
+  this.roomAgentLimit=100;this.reservationRooms=new Map();this.hiddenAgents=[];
   this.obstacles=[];this.items=[];this.seats=[];this.buildFurniture();
  }
  project(x,y,z=0){return{x,y:y-z};}
@@ -279,12 +269,15 @@ export class OfficeScene{
   // session. Never fabricate a replacement session or change recorded status.
   const priority=[...agents].sort((a,b)=>Number(!!a.parentId)-Number(!!b.parentId)||Math.max(Number(b.lastSeen)||0,Number(b.updatedAt)||0)-Math.max(Number(a.lastSeen)||0,Number(a.updatedAt)||0)||String(a.id).localeCompare(String(b.id)));
   const admitted=new Set();
-  for(const agent of priority){
+  // Lounges have few seats. Workers beyond them stay at their own work tables,
+  // after working peers have claimed theirs, while the work pods have space.
+  const overflow=[];for(const agent of priority){
    let room=agent.status==='working'?(agent.kind==='planning'&&spaces.studio>0?'studio':'office'):agent.status==='waiting'?'reception':agent.status==='delegating'?'meeting':null;
-   if(room){if(spaces[room]<=0)continue;spaces[room]--;}
-   else{if(breaks<=0)continue;breaks--;}
+   if(room?spaces[room]<=0:breaks<=0){if(room!=='office')overflow.push(agent);continue;}
+   if(room)spaces[room]--;else breaks--;
    admitted.add(agent.id);
   }
+  for(const agent of overflow){if(spaces.office<=0)break;spaces.office--;admitted.add(agent.id);}
   return agents.filter(agent=>admitted.has(agent.id));
  }
  setAgents(records){
@@ -316,12 +309,39 @@ export class OfficeScene{
   if(occupied>=this.roomAgentLimit)return null;
   this.reservations.set(key,worker.id);this.reservationRooms.set(key,target.room);worker.claim=key;return{...target,desired};
  }
+ // Hold pod space for every working session before seating quiet workers there.
+ // A waiting worker gives its table back when a working peer needs the space,
+ // or as soon as a seat opens in the room meant for that wait.
+ shouldLeaveDesk(worker,desired){
+  if(worker.agent.status==='working'||this.reservationRooms.get(worker.claim)!=='office')return false;
+  if(this.deskOverflowSpace()<0)return true;
+  if(!['waiting','delegating'].includes(worker.agent.status))return false;
+  const free=(this.spots[desired]||[]).find(spot=>!this.reservations.has(spot.x+':'+spot.y));if(!free)return false;
+  let occupied=0;for(const [claim,room]of this.reservationRooms)if(room===free.room&&this.reservations.has(claim))occupied++;
+  return occupied<this.roomAgentLimit;
+ }
+ deskOverflowSpace(){
+  let working=0,planners=0,quiet=0;for(const worker of this.workers.values()){const a=worker.agent;if(a.status==='working'){if(a.kind==='planning')planners++;else working++;}else if(worker.claim&&this.reservationRooms.get(worker.claim)==='office')quiet++;}
+  return this.roomAgentLimit-working-Math.max(0,planners-Math.min(this.roomAgentLimit,this.spots.planning.length))-quiet;
+ }
  blocked(x,y,ignoreChair=null){const ignored=Array.isArray(ignoreChair)?ignoreChair:[ignoreChair];return x<15||y<20||x>this.floorWidth-20||y>this.floorHeight-20||this.obstacles.some(r=>!(r.chairId&&ignored.includes(r.chairId))&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h);}
+ // One obstacle lookup per layout. Testing every obstacle for every cell of every
+ // route froze busy floors while a hundred workers found their seats.
+ routeGrid(step){
+  const old=this.routeCache;if(old&&old.obstacles===this.obstacles&&old.count===this.obstacles.length&&old.width===this.floorWidth&&old.height===this.floorHeight)return old;
+  const cols=Math.ceil(this.floorWidth/step)+1,rows=Math.ceil(this.floorHeight/step),walls=new Uint8Array(cols*rows),chairs=new Map(),fixed=this.obstacles.filter(item=>!item.chairId);
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(x<1||y<1||x>=cols-1||y>=rows-1||x*step<15||y*step<20||x*step>this.floorWidth-20||y*step>this.floorHeight-20)walls[y*cols+x]=1;
+  const cells=(item,mark)=>{for(let y=Math.max(0,Math.ceil(item.y/step));y<rows&&y*step<=item.y+item.h;y++)for(let x=Math.max(0,Math.ceil(item.x/step));x<cols&&x*step<=item.x+item.w;x++)mark(y*cols+x);};
+  for(const item of fixed)cells(item,key=>{walls[key]=1;});
+  for(const item of this.obstacles)if(item.chairId)cells(item,key=>{if(!chairs.has(key))chairs.set(key,[]);chairs.get(key).push(item.chairId);});
+  return this.routeCache={obstacles:this.obstacles,count:this.obstacles.length,width:this.floorWidth,height:this.floorHeight,cols,rows,walls,chairs,parents:new Int32Array(cols*rows),queue:new Int32Array(cols*rows)};
+ }
  findPath(start,target,avoid=[]){
-  const step=20,cols=Math.ceil(this.floorWidth/step)+1,rows=Math.ceil(this.floorHeight/step);const snap=p=>({x:Math.max(1,Math.min(cols-2,Math.round(p.x/step))),y:Math.max(1,Math.min(rows-2,Math.round(p.y/step)))});const s=snap(start),t=snap(target),startKey=s.y*cols+s.x,targetKey=t.y*cols+t.x;
-  const queue=[startKey],parents=new Map([[startKey,null]]);let cursor=0,found=false;
-  while(cursor<queue.length){const key=queue[cursor++];if(key===targetKey){found=true;break;}const x=key%cols,y=Math.floor(key/cols);for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=ny*cols+nx;if(nx<1||ny<1||nx>=cols-1||ny>=rows-1||parents.has(k))continue;if(k!==targetKey&&(this.blocked(nx*step,ny*step,[target.chairId,start.departingChair])||avoid.some(other=>Math.hypot(nx*step-other.x,ny*step-other.y)<33)))continue;parents.set(k,key);queue.push(k);}}
-  if(!found)return [];const route=[];let key=targetKey;while(key!==startKey){route.unshift({x:(key%cols)*step,y:Math.floor(key/cols)*step});key=parents.get(key);}route.push({x:target.x,y:target.y});return route;
+  const step=20,{cols,rows,walls,chairs,parents,queue}=this.routeGrid(step);const snap=p=>({x:Math.max(1,Math.min(cols-2,Math.round(p.x/step))),y:Math.max(1,Math.min(rows-2,Math.round(p.y/step)))});const s=snap(start),t=snap(target),startKey=s.y*cols+s.x,targetKey=t.y*cols+t.x;
+  const closed=key=>{if(walls[key])return true;const seats=chairs.get(key);return !!seats&&seats.some(id=>id!==target.chairId&&id!==start.departingChair);};
+  parents.fill(-1);parents[startKey]=startKey;queue[0]=startKey;let cursor=0,size=1,found=false;
+  while(cursor<size){const key=queue[cursor++];if(key===targetKey){found=true;break;}const x=key%cols,y=Math.floor(key/cols);for(const k of [key+1,key-1,key+cols,key-cols]){if(parents[k]>=0)continue;const nx=k%cols,ny=Math.floor(k/cols);if(nx<1||ny<1||nx>=cols-1||ny>=rows-1||Math.abs(nx-x)+Math.abs(ny-y)!==1)continue;if(k!==targetKey&&(closed(k)||avoid.some(other=>Math.hypot(nx*step-other.x,ny*step-other.y)<33)))continue;parents[k]=key;queue[size++]=k;}}
+  if(!found)return [];const route=[];let key=targetKey;while(key!==startKey){route.unshift({x:(key%cols)*step,y:Math.floor(key/cols)*step});key=parents[key];}route.push({x:target.x,y:target.y});return route;
  }
  desired(worker,time){const a=worker.agent,s=worker.seed,phase=Math.floor((time+s%15000)/18000);
   // Decorative outings have time to arrive and settle before the next one.
@@ -334,12 +354,13 @@ export class OfficeScene{
   return ['standing','eating','arcade','shelf-reading','billiards','quiet','coffee','standing','pingpong','library-reading','reception-rest','lounge','corner-reading','focusing','water'][(phase+s)%15];
  }
  choose(worker,time){
-  const desired=this.desired(worker,time);if(worker.destination?.desired===desired&&worker.claim&&this.reservations.get(worker.claim)===worker.id)return worker.destination;
+  const desired=this.desired(worker,time);if(worker.destination?.desired===desired&&worker.claim&&this.reservations.get(worker.claim)===worker.id&&!this.shouldLeaveDesk(worker,desired))return worker.destination;
   if(worker.claim){this.reservations.delete(worker.claim);this.reservationRooms.delete(worker.claim);worker.claim=null;}
   const atDesk=['typing','desk-reading'].includes(desired)||(worker.agent.status==='working'&&['research','reviewing'].includes(desired));
   if(atDesk){const target={...this.seats[worker.desk],action:desired==='desk-reading'?'reading':desired},place=this.reservePlace(worker,target,'desk:'+worker.desk,desired);if(place)return place;}
   const spots=atDesk?[]:this.spots[desired]||[];const begin=worker.seed%Math.max(1,spots.length);for(let i=0;i<spots.length;i++){const target=spots[(begin+i)%spots.length],key=target.x+':'+target.y;const owner=this.reservations.get(key);if(owner&&owner!==worker.id)continue;const place=this.reservePlace(worker,target,key,desired);if(place)return place;}
   if(['planning','research','reviewing'].includes(desired)){const place=this.reservePlace(worker,{...this.seats[worker.desk],action:desired},'desk:'+worker.desk,desired);if(place)return place;}
+  if(worker.agent.status!=='working'&&this.deskOverflowSpace()>0){const place=this.reservePlace(worker,{...this.seats[worker.desk],action:worker.agent.status==='waiting'?'input':worker.agent.status==='delegating'?'reports':'resting'},'desk:'+worker.desk,desired);if(place)return place;}
   // Full furniture never makes characters stack; overflow workers keep walking in the hallway.
   const patrol=Math.floor(time/10000)+(worker.roamCycle||0);
   return{x:100+(worker.desk%25)*80+(patrol%2?40:0),y:this.roomHeight+55+(Math.floor(worker.desk/25)%2)*40,room:'reception',action:'walking',desired,seated:false};
@@ -388,11 +409,20 @@ export class OfficeScene{
     // destinations remain intact; stationary activity owns its occupied place.
     // Spend the full frame distance across waypoints, so a fast return is not
     // limited by the grid's 20-pixel cells. Keep every turn in the static route.
-    while(worker.path.length&&budget>0){const point=worker.path[0],dx=point.x-worker.x,dy=point.y-worker.y,d=Math.hypot(dx,dy),step=Math.min(d,budget);worker.direction=Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'back':'front';worker.x+=d?dx/d*step:0;worker.y+=d?dy/d*step:0;worker.walkDistance=(worker.walkDistance||0)+step;budget-=step;if(d<=step)worker.path.shift();else break;}
+    while(worker.path.length&&budget>0){const point=worker.path[0],dx=point.x-worker.x,dy=point.y-worker.y,d=Math.hypot(dx,dy),step=Math.min(d,budget);worker.direction=this.walkingDirection(worker);worker.x+=d?dx/d*step:0;worker.y+=d?dy/d*step:0;worker.walkDistance=(worker.walkDistance||0)+step;budget-=step;if(d<=step)worker.path.shift();else break;}
     worker.stalled=0;
     worker.action='walking';worker.seated=false;
    }else if(next&&this.reduced){worker.action='walking';worker.seated=false;}else if(!worker.pathFailed){if(worker.destination.action!=='walking'&&this.stationaryWorkerAt(worker)){worker.action='walking';worker.seated=false;continue;}worker.action=worker.destination.action;worker.room=worker.destination.room;worker.seated=!!worker.destination.seated;worker.arrivedAt??=time;if(worker.action==='walking'&&!worker.claim){worker.roamCycle=(worker.roamCycle||0)+1;worker.targetKey=null;}}else{worker.action='walking';worker.seated=false;worker.stalled+=dt;if(worker.stalled>1){worker.path=this.findPath(worker,worker.destination);worker.pathFailed=!worker.path.length;worker.stalled=0;}}
   }
+ }
+ // Face along the route. A brief sidestep around furniture keeps the current
+ // heading, so workers do not spin between sprites every few pixels.
+ walkingDirection(worker){
+  const heading=(from,to)=>{const dx=to.x-from.x,dy=to.y-from.y;return Math.abs(dx)<.01&&Math.abs(dy)<.01?null:Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'back':'front';};
+  const next=heading(worker,worker.path[0])||worker.direction||'front';if(!worker.direction||next===worker.direction)return next;
+  if({left:'right',right:'left',front:'back',back:'front'}[next]===worker.direction)return next;
+  let from=worker,run=0;for(const point of worker.path){const way=heading(from,point);if(way&&way!==next)return way===worker.direction?worker.direction:next;run+=Math.hypot(point.x-from.x,point.y-from.y);if(run>=45)return next;from=point;}
+  return next;
  }
  getActivity(id){const w=this.workers.get(id);return w?{room:ROOM_NAMES[w.room],purpose:ROOM_PURPOSES[w.room],animation:w.running&&w.action==='walking'?'Running back to work':ACTION_NAMES[w.action],visualPose:workerAnimation(w,this.now,this.reduced).description,decorative:!['reports','input'].includes(w.action)}:null;}
  getRoomInfo(id){const room=this.rooms.find(room=>room.id===id);if(!room)return null;const places=[...this.seats,...Object.values(this.spots).flat()].filter(place=>place.room===id);return {...room,name:ROOM_NAMES[id],decorative:['cafeteria','game','quiet'].includes(id),capacity:new Set(places.map(place=>place.x+':'+place.y)).size,occupants:[...this.workers.values()].filter(worker=>worker.room===id&&worker.action!=='walking').map(worker=>worker.agent)};}
@@ -509,21 +539,47 @@ export class OfficeScene{
   if(this.seatedReady){const image=this.seatedSprite,[sx,sy,sw,sh]=SEATED_FRAMES[colorIndex%8][frame],unit=image.naturalWidth/1254,factor=size/(1254/8);c.imageSmoothingEnabled=false;c.drawImage(image,sx*unit,sy*unit,sw*unit,sh*unit,x-sw*factor/2,y-sh*factor,sw*factor,sh*factor);}
   else{const s=size/98;this.round(x-13*s,y-59*s,26*s,43*s,4*s,'#5d4159');this.round(x-10*s,y-83*s,20*s,25*s,5*s,'#d7ad89');}
  }
+ // The body rises as one leg passes the other and settles on each footfall.
+ walkLift(worker){const side=['left','right'].includes(worker.direction),stride=side?WALK_CYCLE.sideStride*2:WALK_CYCLE.facingStride;return (1-Math.cos(((worker.walkDistance||0)/stride-(side?.25:0))*Math.PI*2))*(worker.running?1.5:1);}
+ drawWalkingCharacter(worker,x,y){
+  const {cellW,cellH,center,floor,sideStride,facingStride,heights}=WALK_CYCLE,row=worker.agent.colorIndex%8,distance=worker.walkDistance||0,side=['left','right'].includes(worker.direction),back=worker.direction==='back';
+  const column=side?(worker.direction==='left'?4:0)+Math.floor(distance/sideStride)%4:(back?10:8)+Math.floor(distance/facingStride)%2,factor=UPRIGHT_HEIGHT/heights[row][side?0:back?2:1],c=this.ctx;
+  c.imageSmoothingEnabled=false;c.drawImage(this.walkSprite,column*cellW,row*cellH,cellW,cellH,x-center*factor,y-floor*factor,cellW*factor,cellH*factor);
+ }
  drawWorker(worker,selected,hover){const c=this.ctx,a=worker.agent,p=this.project(worker.x,worker.y),moving=worker.action==='walking';this.circle(p.x,p.y,15,6,'#253a3b25');if(selected===a.id||hover===a.id){c.strokeStyle='#d67d61';c.lineWidth=2;c.beginPath();c.ellipse(p.x,p.y,21,9,0,0,Math.PI*2);c.stroke();}
   const animation=workerAnimation(worker,this.now,this.reduced);
-  this.headAnchors??=new Map();this.headAnchors.set(worker.id,{x:p.x,y:p.y-(worker.seated?76:90)});
-  const cycle=Math.floor((worker.walkDistance||0)/18)%2;let frame=moving?(worker.direction==='left'?5:worker.direction==='right'?4:1+cycle):worker.seated?6:['coffee','water','eating'].includes(worker.action)?7:0;
-  const bob=this.reduced?0:moving?Math.sin(this.now*(worker.running ? .015 : .016)+worker.seed)*(worker.running?2.5:1.1):animation.pose==='typing'?Math.sin(this.now*.012)*.6:['quiet','relax','reading','standing'].includes(animation.pose)?animation.pulse*.4:0;
+  this.headAnchors??=new Map();this.headAnchors.set(worker.id,{x:p.x,y:p.y-(worker.seated?76:UPRIGHT_HEIGHT)});
+  let frame=moving?0:worker.seated?6:['coffee','water','eating'].includes(worker.action)?7:0;
+  const bob=this.reduced?0:moving?-this.walkLift(worker):animation.pose==='typing'?Math.sin(this.now*.012)*.6:['quiet','relax','reading','standing'].includes(animation.pose)?animation.pulse*.4:0;
   if(moving&&worker.running&&!this.reduced){const trail=worker.direction==='left'?1:worker.direction==='right'?-1:0;for(let i=0;i<2;i++){const x=p.x+trail*(23+i*9),y=p.y-12-i*8;this.line([{x,y},{x:x+trail*9,y:y+2}],this.theme==='night'?'#d4dece77':'#627c6977',2);}}
   drawActivityProps(this,worker,animation,'background');
   const activityDrawn=drawActivityCharacter(this,worker,animation);
-  if(!activityDrawn&&this.spriteReady){let image=this.sprite;if(!moving&&!worker.seated&&worker.action==='standing'){frame=worker.destination?.facing==='right'?3:worker.destination?.facing==='left'?5:0;}else if(!moving&&worker.action==='arcade'&&this.walkReady){image=this.walkSprite;frame=6;}else if(moving&&this.sideReady&&['left','right'].includes(worker.direction)){image=this.sideSprite;frame=(worker.direction==='left'?4:0)+Math.floor((worker.walkDistance||0)/14)%4;}else if(moving&&this.walkReady){image=this.walkSprite;frame=({front:0,right:2,left:4,back:6}[worker.direction]||0)+cycle;}else if(worker.seated&&this.directionSeatedReady&&worker.destination?.facing){image=this.directionSeated;frame=({front:0,right:1,back:2,left:3,ne:4,se:5,sw:6,nw:7}[worker.destination.facing]??0);}else if(worker.seated&&this.seatedReady){image=this.seatedSprite;frame=worker.destination?.frame??(worker.action==='typing'?0:3);}const cellW=image.naturalWidth/8,cellH=image.naturalHeight/8,row=a.colorIndex%8;c.imageSmoothingEnabled=false;if(image===this.seatedSprite||image===this.sideSprite||image===this.directionSeated){const [sx,sy,sw,sh]=(image===this.sideSprite?SIDE_FRAMES:image===this.directionSeated?DIRECTION_FRAMES:SEATED_FRAMES)[row][frame],unit=image.naturalWidth/1254,factor=98/(1254/8);if(worker.seated&&worker.destination?.seatAnchor){const facing=worker.destination.facing,anchorX={right:.42,left:.58,ne:.44,se:.42,sw:.58,nw:.56}[facing]??.5,anchorY=['right','left'].includes(facing)?.66:.72;this.headAnchors.set(worker.id,{x:p.x+sw*factor*(.5-anchorX),y:p.y-8-sh*factor*anchorY+bob});c.drawImage(image,sx*unit,sy*unit,sw*unit,sh*unit,p.x-sw*factor*anchorX,p.y-8-sh*factor*anchorY+bob,sw*factor,sh*factor);}else c.drawImage(image,sx*unit,sy*unit,sw*unit,sh*unit,p.x-sw*factor/2,p.y-sh*factor+bob,sw*factor,sh*factor);}else c.drawImage(image,frame*cellW,row*cellH,cellW,cellH,p.x-49,p.y-92+bob,98,98);}else if(!activityDrawn){this.round(p.x-8,p.y-33,16,25,4,'#81a094');this.round(p.x-7,p.y-49,14,17,5,'#d7ad89');}
+  if(!activityDrawn&&moving&&this.walkReady)this.drawWalkingCharacter(worker,p.x,p.y+bob);
+  else if(!activityDrawn&&this.spriteReady){
+   let image=this.sprite,flip=false;const row=a.colorIndex%8,facing=worker.destination?.facing;
+   // The base sheet still has simple steps while the walk cycle is loading.
+   if(moving){const side=['left','right'].includes(worker.direction);frame=side?3+Math.floor((worker.walkDistance||0)/WALK_CYCLE.sideStride)%2:1+Math.floor((worker.walkDistance||0)/WALK_CYCLE.facingStride)%2;flip=worker.direction==='left';}
+   else if(!worker.seated&&['standing','pingpong'].includes(worker.action)){frame=['left','right'].includes(facing)?3:0;flip=facing==='left';}
+   else if(worker.seated&&this.directionSeatedReady&&facing){image=this.directionSeated;frame=({front:0,right:1,back:2,left:3,ne:4,se:5,sw:6,nw:7}[facing]??0);}
+   else if(worker.seated&&this.seatedReady){image=this.seatedSprite;frame=worker.destination?.frame??(worker.action==='typing'?0:3);}
+   c.imageSmoothingEnabled=false;const unit=image.naturalWidth/1254;
+   if(image===this.sprite){
+    // Standing poses share one scale, so a raised cup never resizes the body.
+    const figures=STANDING_FRAMES[row],[sx,sy,sw,sh]=figures[frame],factor=UPRIGHT_HEIGHT/figures[0][3],w=sw*factor,h=sh*factor;
+    if(flip){c.save();c.translate(p.x,0);c.scale(-1,1);c.drawImage(image,sx*unit,sy*unit,sw*unit,sh*unit,-w/2,p.y-h+bob,w,h);c.restore();}
+    else c.drawImage(image,sx*unit,sy*unit,sw*unit,sh*unit,p.x-w/2,p.y-h+bob,w,h);
+   }else{
+    const [sx,sy,sw,sh]=(image===this.directionSeated?DIRECTION_FRAMES:SEATED_FRAMES)[row][frame],factor=98/(1254/8);
+    if(worker.destination?.seatAnchor){const anchorX={right:.42,left:.58,ne:.44,se:.42,sw:.58,nw:.56}[facing]??.5,anchorY=['right','left'].includes(facing)?.66:.72;this.headAnchors.set(worker.id,{x:p.x+sw*factor*(.5-anchorX),y:p.y-8-sh*factor*anchorY+bob});c.drawImage(image,sx*unit,sy*unit,sw*unit,sh*unit,p.x-sw*factor*anchorX,p.y-8-sh*factor*anchorY+bob,sw*factor,sh*factor);}
+    else c.drawImage(image,sx*unit,sy*unit,sw*unit,sh*unit,p.x-sw*factor/2,p.y-sh*factor+bob,sw*factor,sh*factor);
+   }
+  }else if(!activityDrawn){this.round(p.x-8,p.y-33,16,25,4,'#81a094');this.round(p.x-7,p.y-49,14,17,5,'#d7ad89');}
   drawActivityProps(this,worker,animation);
   if(selected===a.id||hover===a.id){const label=a.name.length>15?a.name.slice(0,14)+'…':a.name;c.font=`${10/Math.max(this.scale,.18)}px Segoe UI`;const lw=c.measureText(label).width+25;const lh=22/Math.max(this.scale,.18);this.round(p.x-lw/2,p.y+8,lw,lh,5,this.theme==='night'?'#eef0e3f2':'#fffdf3f0');c.fillStyle='#496358';c.fillText(label,p.x-lw/2+8,p.y+8+lh*.72);}
-  const unread=Number(a.unreadCompletionAt)>0,textScale=Math.max(this.scale,.18),head=this.headAnchors.get(worker.id),attentionY=animation.thought?Math.min(p.y-86-10/textScale,head.y-38-10/textScale):p.y-86-10/textScale;
+  const unread=Number(a.unreadCompletionAt)>0,textScale=Math.max(this.scale,.18),head=this.headAnchors.get(worker.id),clearance=worker.seated?86:UPRIGHT_HEIGHT+3,attentionY=animation.thought?Math.min(p.y-clearance-10/textScale,head.y-38-10/textScale):p.y-clearance-10/textScale;
   if(animation.thought){const draw=()=>drawThoughtBubble(this,worker);if(this.overlays)this.overlays.push(draw);else draw();}
   const speaking=!animation.thought&&((worker.id===this.speakerId&&this.now%5000<3500)||animation.pose==='quiet'),message=this.workerDialogue(worker);
-  if(speaking){const draw=()=>{c.font=`${10/textScale}px Segoe UI`;const lines=[];for(const word of message.split(' ')){const last=lines.length-1;if(last<0||c.measureText(lines[last]+' '+word).width>190/textScale)lines.push(word);else lines[last]+=' '+word;}const bw=Math.max(...lines.map(line=>c.measureText(line).width),45/textScale)+24/textScale,bh=(23+lines.length*13)/textScale,bottom=unread?p.y-86-36/textScale:p.y-108;this.round(p.x-bw/2,bottom-bh,bw,bh,7/textScale,a.status==='waiting'?'#f4d698':'#fffdf0');c.fillStyle='#889582';c.font=`bold ${7/textScale}px Segoe UI`;c.fillText('VISUAL',p.x-bw/2+12/textScale,bottom-bh+12/textScale);c.fillStyle='#526d58';c.font=`${10/textScale}px Segoe UI`;for(const [index,line]of lines.entries())c.fillText(line,p.x-bw/2+12/textScale,bottom-bh+(26+index*13)/textScale);};if(this.overlays)this.overlays.push(draw);else draw();}
+  if(speaking){const draw=()=>{c.font=`${10/textScale}px Segoe UI`;const lines=[];for(const word of message.split(' ')){const last=lines.length-1;if(last<0||c.measureText(lines[last]+' '+word).width>190/textScale)lines.push(word);else lines[last]+=' '+word;}const bw=Math.max(...lines.map(line=>c.measureText(line).width),45/textScale)+24/textScale,bh=(23+lines.length*13)/textScale,bottom=unread?p.y-clearance-36/textScale:p.y-108;this.round(p.x-bw/2,bottom-bh,bw,bh,7/textScale,a.status==='waiting'?'#f4d698':'#fffdf0');c.fillStyle='#889582';c.font=`bold ${7/textScale}px Segoe UI`;c.fillText('VISUAL',p.x-bw/2+12/textScale,bottom-bh+12/textScale);c.fillStyle='#526d58';c.font=`${10/textScale}px Segoe UI`;for(const [index,line]of lines.entries())c.fillText(line,p.x-bw/2+12/textScale,bottom-bh+(26+index*13)/textScale);};if(this.overlays)this.overlays.push(draw);else draw();}
   if(unread){const draw=()=>{this.circle(p.x,attentionY,10/textScale,10/textScale,'#855120');this.circle(p.x,attentionY-1/textScale,8.5/textScale,8.5/textScale,'#f7c45f');c.font=`bold ${14/textScale}px Segoe UI`;c.fillStyle='#4c351d';c.textAlign='center';c.fillText('!',p.x,attentionY+4/textScale);c.textAlign='left';};if(this.overlays)this.overlays.push(draw);else draw();this.hits.push({id:a.id,x:this.offset.x+this.pan.x+p.x*this.scale,y:this.offset.y+this.pan.y+attentionY*this.scale,r:12*this.scale/textScale});}
   this.hits.push({id:a.id,x:this.offset.x+this.pan.x+p.x*this.scale,y:this.offset.y+this.pan.y+(p.y-36)*this.scale,r:35*this.scale});
  }

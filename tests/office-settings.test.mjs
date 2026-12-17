@@ -22,7 +22,7 @@ test('Configure loads local settings, edits floors, saves with the page token an
   vm.runInContext("installOfficeSettings({token:()=> 'local-token',onSaved:updated})",context);
   await listeners.get('configure:click')();assert.equal(el('configure-dialog').open,true);assert.equal(el('configuration-office-name').value,'Studio');
   listeners.get('configuration-office-name:input')({target:{value:'My Office'}});
-  assert.equal(el('configuration-room-limit').value,24);
+  assert.equal(el('configuration-room-limit').value,100);
   listeners.get('configuration-room-limit:input')({target:{value:'12'}});
   listeners.get('add-floor:click')();assert.match(el('configuration-floors').innerHTML,/Floor 2/);
   const input=listeners.get('configuration-floors:input');

@@ -122,7 +122,7 @@ function readLog(file) {
       }
       const value = parseEvents(events);
       logCache.set(resolved, { size: stat.size, mtime: stat.mtimeMs, value });
-      if (logCache.size > 200) logCache.delete(logCache.keys().next().value);
+      if (logCache.size > 2000) logCache.delete(logCache.keys().next().value);
       return value;
     }
   } catch { return null; }
@@ -138,7 +138,7 @@ function metadata() {
   try {
     const cols = new Set(db.prepare('PRAGMA table_info(threads)').all().map(c => c.name));
     const optional = ['agent_nickname','agent_role','agent_path','model','tokens_used','source'].filter(c => cols.has(c));
-    const rows = db.prepare(`SELECT id,rollout_path,cwd,title,updated_at${optional.length ? ','+optional.join(',') : ''} FROM threads WHERE archived=0 ORDER BY updated_at DESC LIMIT 120`).all();
+    const rows = db.prepare(`SELECT id,rollout_path,cwd,title,updated_at${optional.length ? ','+optional.join(',') : ''} FROM threads WHERE archived=0 AND (updated_at>=? OR id IN (SELECT id FROM threads WHERE archived=0 ORDER BY updated_at DESC LIMIT 120)) ORDER BY updated_at DESC LIMIT 2000`).all(Math.floor(Date.now()/1000)-6*60*60);
     let edges = [];
     try { edges = db.prepare('SELECT parent_thread_id,child_thread_id FROM thread_spawn_edges').all(); } catch { /* older indexes may not contain edges */ }
     const parentEdges=new Map(edges.map(edge=>[edge.child_thread_id,edge.parent_thread_id])),known=new Set(rows.map(row=>row.id)),ancestors=[];

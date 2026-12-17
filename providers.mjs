@@ -2,8 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 const cache=new Map(); let inventory=null,inventoryTime=0;
+// Matches the six-hour floor window: every recent record is kept, however many
+// subagents one session spawns. Older history stays limited to the newest files.
+const RECENT_MS=6*60*60*1000,HISTORY_FILES=80,MAX_FILES=2000;
 const clean=(v,max=180)=>String(v||'').replace(/[\x00-\x1f]/g,' ').slice(0,max);
-function filesBelow(root,depth=3){const result=[];function visit(folder,level){if(level>depth)return;try{for(const entry of fs.readdirSync(folder,{withFileTypes:true})){const full=path.join(folder,entry.name);if(entry.isDirectory())visit(full,level+1);else if(entry.isFile()&&entry.name.endsWith('.jsonl')){const stat=fs.statSync(full);result.push({file:full,mtime:stat.mtimeMs,size:stat.size});}}}catch{}}visit(root,0);return result.sort((a,b)=>b.mtime-a.mtime).slice(0,80);}
+// Workflow agents live below subagents/workflows/<run>/, deeper than sessions.
+export function filesBelow(root,depth=3,now=Date.now()){const result=[];function visit(folder,level,inSubagents=false){if(level>(inSubagents?depth+3:depth))return;try{for(const entry of fs.readdirSync(folder,{withFileTypes:true})){const full=path.join(folder,entry.name);if(entry.isDirectory())visit(full,level+1,inSubagents||entry.name==='subagents');else if(entry.isFile()&&entry.name.endsWith('.jsonl')&&(!inSubagents||entry.name.startsWith('agent-'))){const stat=fs.statSync(full);result.push({file:full,mtime:stat.mtimeMs,size:stat.size});}}}catch{}}visit(root,0);return result.sort((a,b)=>b.mtime-a.mtime).filter((file,index)=>index<HISTORY_FILES||index<MAX_FILES&&now-file.mtime<=RECENT_MS);}
+const spawners=new Map();
+// Only the recorded spawning agent id is kept; descriptions are never exposed.
+function spawningAgent(file){if(spawners.has(file))return spawners.get(file);let id=null;try{const value=JSON.parse(fs.readFileSync(file.replace(/\.jsonl$/,'.meta.json'),'utf8')).parentAgentId;if(typeof value==='string'&&/^[\w-]{1,100}$/.test(value))id=value;}catch{return null;}spawners.set(file,id);return id;}
 function eventsFrom(file,size){const fd=fs.openSync(file,'r');try{const headSize=Math.min(size,64000),tailSize=Math.min(size,512000);const head=Buffer.alloc(headSize);fs.readSync(fd,head,0,headSize,0);let lines=head.toString('utf8').split('\n');if(size>headSize)lines.pop();if(size>headSize){const tail=Buffer.alloc(tailSize);fs.readSync(fd,tail,0,tailSize,size-tailSize);const more=tail.toString('utf8').split('\n');if(size>tailSize)more.shift();lines=lines.concat(more);}const seen=new Set(),events=[];for(const line of lines){try{const e=JSON.parse(line);const key=e.uuid||e.id;if(key&&seen.has(key))continue;if(key)seen.add(key);events.push(e);}catch{}}return events;}finally{fs.closeSync(fd);}}
 export function parseProviderEvents(provider,events,describeTool,now=Date.now()){
   let projectPath='',title='',model='Not reported',status='unknown',activity='No recent signal',kind='quiet',lastSeen=0;
@@ -46,13 +53,15 @@ export function providerSessions(describeTool){
     if(!parsed.projectPath)continue;
     if(['working','waiting','delegating'].includes(parsed.status)&&Date.now()-parsed.lastSeen>180000){parsed.status='unknown';parsed.activity='No recent signal';parsed.kind='quiet';}
     const nativeId=provider.name==='Copilot'?path.basename(path.dirname(file.file)):path.basename(file.file,'.jsonl');
-    const isChild=file.file.includes(`${path.sep}subagents${path.sep}`);
-    const parentNative=isChild?path.basename(path.dirname(path.dirname(file.file))):null;
+    const marker=file.file.lastIndexOf(`${path.sep}subagents${path.sep}`),isChild=marker>=0;
+    const sessionFolder=isChild?file.file.slice(0,marker):null,parentNative=isChild?path.basename(sessionFolder):null;
     if(parentNative&&!ancestors.has(`claude:${parentNative}`)){
-      const parentFile=path.join(path.dirname(path.dirname(path.dirname(file.file))),parentNative+'.jsonl');
+      const parentFile=sessionFolder+'.jsonl';
       try{const stat=fs.statSync(parentFile),prior=cache.get(parentFile);let value=prior?.mtime===stat.mtimeMs&&prior?.size===stat.size?prior.value:parseProviderEvents('Claude',eventsFrom(parentFile,stat.size),describeTool);cache.set(parentFile,{mtime:stat.mtimeMs,size:stat.size,value});if(value.projectPath)ancestors.set(`claude:${parentNative}`,{id:`claude:${parentNative}`,projectPath:value.projectPath});}catch{}
     }
-    sessions.push({id:`${provider.name.toLowerCase()}:${nativeId}`,provider:provider.name,name:isChild?`${provider.name} subagent`:provider.name,role:isChild?'Subagent':'Project session',parentId:parentNative?`claude:${parentNative}`:null,updatedAt:stat.mtimeMs,project:path.basename(parsed.projectPath),colorIndex:[...nativeId].reduce((s,c)=>s+c.charCodeAt(0),0)%8,...parsed});count++;
+    const spawner=isChild?spawningAgent(file.file):null,spawnerId=spawner?`claude:agent-${spawner}`:null;
+    if(spawnerId&&!ancestors.has(spawnerId))ancestors.set(spawnerId,{id:spawnerId,projectPath:parsed.projectPath,parentId:`claude:${parentNative}`});
+    sessions.push({id:`${provider.name.toLowerCase()}:${nativeId}`,provider:provider.name,name:isChild?`${provider.name} subagent`:provider.name,role:isChild?'Subagent':'Project session',parentId:spawnerId||(parentNative?`claude:${parentNative}`:null),updatedAt:stat.mtimeMs,project:path.basename(parsed.projectPath),colorIndex:[...nativeId].reduce((s,c)=>s+c.charCodeAt(0),0)%8,...parsed});count++;
   }catch{/* A partial or locked provider file does not create fake activity. */}}
   providers.push({name:provider.name,connected:provider.connected,count});}
   return {sessions,providers,ancestors:[...ancestors.values()]};

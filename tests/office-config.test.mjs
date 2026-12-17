@@ -39,7 +39,7 @@ test('room limits default for existing settings and reject invalid values withou
  assert.equal((await loadConfig(file)).roomAgentLimit,12);assert.equal(publicOffice(saved).roomAgentLimit,12);
  for(const roomAgentLimit of [0,-1,101,1.5,'24',NaN])await assert.rejects(saveConfig({...base,roomAgentLimit},file),/Room agent limit/);
  assert.deepEqual(await loadConfig(file),saved);
- assert.equal((await validateConfig(base)).roomAgentLimit,24);
+ assert.equal((await validateConfig(base)).roomAgentLimit,100);
 });
 
 test('worktree inputs use the main repository floor',async t=>{
@@ -61,7 +61,7 @@ test('logos exclude external URLs, active SVG, disguised files and oversized ima
 test('missing folders can be loaded for correction; corrupt settings are never replaced',async t=>{
   const dir=await fixture(t),file=path.join(dir,'config.json');
   const config={officeName:'Office',logo:null,projects:[{name:'Removed',path:path.join(dir,'removed')}]};
-  await fs.writeFile(file,JSON.stringify(config));assert.deepEqual(await loadConfig(file),{...config,roomAgentLimit:24});
+  await fs.writeFile(file,JSON.stringify(config));assert.deepEqual(await loadConfig(file),{...config,roomAgentLimit:100});
   await fs.writeFile(file,'broken');await assert.rejects(loadConfig(file),/has not been changed/);
   assert.equal(await fs.readFile(file,'utf8'),'broken');
 });

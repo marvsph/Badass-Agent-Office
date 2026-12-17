@@ -1,17 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCanvas} from '@napi-rs/canvas';
-import {bossAnimation} from '../public/boss-animation.js';
+import {BOSS_SPEED,bossAnimation} from '../public/boss-animation.js';
 globalThis.Image=class{};globalThis.devicePixelRatio=1;
 const {BuildingScene}=await import('../public/building-scene.js');
 
 test('decorative boss writes, reads, roams, takes a cigar break, and returns to his desk',()=>{
-  assert.equal(bossAnimation(0).activity,'Writing reports');
-  assert.equal(bossAnimation(22000).activity,'Reading reports');
-  assert.equal(bossAnimation(30000).mode,'walking');
-  assert.equal(bossAnimation(40000).cigar,true);
-  assert.equal(bossAnimation(62000).activity,'At the reference shelf');
-  assert.equal(bossAnimation(84000).activity,'Surveying the office');
+  const seen=[];for(let time=0;time<110000;time+=100){const pose=bossAnimation(time);if(seen.at(-1)!==pose.activity)seen.push(pose.activity);if(pose.cigar)assert.equal(pose.mode,'standing');}
+  assert.deepEqual(seen,['Writing reports','Reading reports','Making the rounds','Cigar break','Making the rounds','At the reference shelf','Making the rounds','Surveying the office','Making the rounds']);
   assert.deepEqual(bossAnimation(110000),bossAnimation(0));
   assert.deepEqual(bossAnimation(40000,true),bossAnimation(0),'reduced motion keeps the boss at the desk');
 });
@@ -26,9 +22,18 @@ test('boss walking routes stay inside his office and go around the desk and repo
 });
 
 test('boss leaves and returns to the same hidden seat anchor without position jumps',()=>{
-  const seated=bossAnimation(27999),departing=bossAnimation(28000),returning=bossAnimation(109999);
-  assert.equal(departing.x,seated.x);assert.equal(departing.y,seated.y);
+  let leave=0;while(bossAnimation(leave).mode==='seated')leave++;
+  const seated=bossAnimation(leave-1),departing=bossAnimation(leave),returning=bossAnimation(109999);
+  assert.ok(Math.hypot(departing.x-seated.x,departing.y-seated.y)<1);
   assert.ok(Math.hypot(returning.x-seated.x,returning.y-seated.y)<1);
+});
+
+test('boss walks at one steady pace with strides measured in his own scale',()=>{
+ for(let time=0;time<110000;time+=50){const pose=bossAnimation(time),next=bossAnimation(time+10);if(pose.mode!=='walking'||next.mode!=='walking'||next.distance<pose.distance)continue;
+  assert.ok(Math.abs(next.distance-pose.distance-BOSS_SPEED/100)<.01);}
+ const scene=new BuildingScene(createCanvas(900,550));scene.projects=[];scene.setAgents([]);const drawn=[];scene.bossPainter.drawWorker=worker=>drawn.push(worker);
+ let time=0;while(bossAnimation(time).mode!=='walking')time+=100;time+=500;scene.drawBossRoom(time);
+ assert.ok(drawn[0].walkDistance<bossAnimation(time).distance/2,'the enlarged boss takes proportionally longer strides');
 });
 
 test('boss animations never create session workers, claims, or report counts',()=>{

@@ -7,7 +7,7 @@ globalThis.Image=class{};globalThis.devicePixelRatio=1;
 const {OfficeScene}=await import('../public/office-scene.js');
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const canvas=createCanvas(760,790),scene=new OfficeScene(canvas);
-for(const [property,ready,file] of [['sprite','spriteReady','office-workers-v1.png'],['walkSprite','walkReady','office-workers-walk-v1.png'],['seatedSprite','seatedReady','office-workers-seated-v1.png'],['sideSprite','sideReady','office-workers-side-walk-v3.png'],['directionSeated','directionSeatedReady','office-workers-seated-directions-v2.png']]){
+for(const [property,ready,file] of [['sprite','spriteReady','office-workers-v1.png'],['walkSprite','walkReady','office-workers-walk-cycle-v1.png'],['seatedSprite','seatedReady','office-workers-seated-v1.png'],['directionSeated','directionSeatedReady','office-workers-seated-directions-v2.png']]){
  const image=await loadImage(path.join(root,'public/assets',file));
  Object.defineProperty(image,'naturalWidth',{get:()=>image.width});Object.defineProperty(image,'naturalHeight',{get:()=>image.height});scene[property]=image;scene[ready]=true;
 }

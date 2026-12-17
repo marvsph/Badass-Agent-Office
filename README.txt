@@ -41,7 +41,10 @@ Project floors use straight rectangular
 layouts with camera fit including the title. Routes avoid walls and furniture.
 Moving peers can pass in corridors; working, resting, and seated characters
 keep exclusive occupied places. Destination seats remain reserved during travel.
-Subagents inherit their spawning project's office, including nested subagents.
+Subagents inherit their spawning project's office, including nested subagents
+and agents run by Claude Code workflows. Every subagent active in the last six
+hours is read. Each room holds up to 100 workers; Configure can lower that.
+When lounges are full, finished or waiting workers sit at their own tables.
 Linked Git worktrees share the main repository office. Dated task folders and audit worktrees are grouped into their parent offices.
 
 REAL ACTIVITY AND ANIMATION

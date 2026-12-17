@@ -52,7 +52,7 @@ function updateInterface() {
   officeScene.activeProject=state.project;
   officeScene.projects=state.world?.projects || [];
   const buildingAgents=recentWorkers(state.world?.sessions||[],now).map(a=>({...a,unreadCompletionAt:sessionUnreadCompletion(floorAttention,a)}));
-  officeScene.roomAgentLimit=state.world?.office?.roomAgentLimit??24;
+  officeScene.roomAgentLimit=state.world?.office?.roomAgentLimit??100;
   officeScene.setAgents(buildingAgents);
   state.agents=[...officeScene.floors.values()].flatMap(floor=>floor.agents).filter(agent=>!state.project||agent.projectPath===state.project);
   const listedAgents=visibleAgents(state.history,now);
